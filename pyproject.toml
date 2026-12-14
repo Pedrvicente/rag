@@ -18,6 +18,14 @@ exclude = ["^data/", "^moulinette-2/", "^\\.venv/"]
 module = ["fire", "bm25s", "bm25s.*"]
 ignore_missing_imports = true
 
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", marker = "sys.platform == 'linux'"}]
+
 [dependency-groups]
 dev = [
     "flake8>=7.5.0",
