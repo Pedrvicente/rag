@@ -1,7 +1,13 @@
 """Command-line interface (Python Fire) for the RAG system."""
 
 import fire
-from .indexer import find_files, chunk_file, save_chunks, save_output
+from .indexer import (
+    chunk_file,
+    find_files,
+    path_words,
+    save_chunks,
+    save_output,
+)
 from .models import (
     Chunk,
     MinimalAnswer,
@@ -84,7 +90,12 @@ class RagCLI:
         for file in tqdm(files):
             chunks.extend(chunk_file(file, max_chunk_size))
 
-        tokens = [tokenize(chunk.text) for chunk in chunks]
+        tokens = [
+            tokenize(path_words(chunk.file_path) + " " + chunk.text)
+            if chunk.file_path.endswith(".py")
+            else tokenize(chunk.text)
+            for chunk in chunks
+        ]
         retriever = bm25s.BM25()
         retriever.index(tokens)
         try:

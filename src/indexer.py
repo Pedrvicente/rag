@@ -3,6 +3,7 @@
 from pathlib import Path
 from .models import Chunk
 from pydantic import BaseModel
+from langchain_text_splitters import Language, RecursiveCharacterTextSplitter
 import json
 
 
@@ -17,8 +18,39 @@ def find_files(folder: str) -> list[str]:
     return paths
 
 
+GENERIC_PATH_WORDS = {"data", "raw", "vllm", "vllm-0.10.1", "py"}
+
+
+def path_words(file_path: str) -> str:
+    """Return the important words of a file path, without generic ones."""
+
+    parts = Path(file_path).with_suffix("").parts
+    return " ".join(p for p in parts if p not in GENERIC_PATH_WORDS)
+
+
+def chunk_python(path: str, text: str, max_chunk_size: int) -> list[Chunk]:
+    """Split Python code at class and function boundaries."""
+
+    chunks: list[Chunk] = []
+    splitter = RecursiveCharacterTextSplitter.from_language(
+        language=Language.PYTHON,
+        chunk_size=max_chunk_size,
+        chunk_overlap=0,
+        add_start_index=True,
+    )
+
+    for doc in splitter.create_documents([text]):
+        start = doc.metadata["start_index"]
+        end = start + len(doc.page_content)
+        chunks.append(Chunk(file_path=path, first_character_index=start,
+                            last_character_index=end,
+                            text=doc.page_content))
+    return chunks
+
+
 def chunk_file(path: str, max_chunk_size: int) -> list[Chunk]:
-    """Split a file into fixed-size chunks."""
+    """Split a file into chunks: by functions/classes for .py, fixed-size
+       otherwise."""
     chunks: list[Chunk] = []
 
     try:
@@ -27,6 +59,9 @@ def chunk_file(path: str, max_chunk_size: int) -> list[Chunk]:
     except (UnicodeDecodeError, OSError) as error:
         print(f"Warning: skipping {path}: {error}")
         return []
+
+    if path.endswith(".py"):
+        return chunk_python(path, text, max_chunk_size)
 
     for start in range(0, len(text), max_chunk_size):
         end = min(start + max_chunk_size, len(text))
