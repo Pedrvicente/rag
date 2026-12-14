@@ -1,7 +1,6 @@
 PYTHON	= uv run python
 MAIN	= src
 ARGS	?=
-# ---------- Atalhos do pipeline (opcionais) ----------
 DATASETS   = data/datasets
 SEARCH_OUT = data/output/search_results/UnansweredQuestions
 ANSWER_OUT = data/output/search_results_and_answer/UnansweredQuestions
